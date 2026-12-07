@@ -4,6 +4,7 @@
 #include <U8g2lib.h>
 #include <Wire.h>
 #include <Preferences.h>
+#include <LittleFS.h>
 
 #include "happy.h"
 #include "angry.h"
@@ -11,7 +12,7 @@
 #include "sleepy.h"
 
 // WIFI ACCESS POINT
-const char* AP_SSID = "Sproutly";
+const char* AP_SSID = "Sproutly-ESP32C3";
 const char* AP_PASS = "12345678"; // Minimal 8 karakter
 WebServer server(80);
 
@@ -69,7 +70,7 @@ unsigned long waktuMulaiStatis   = 0;
 unsigned long waktuMulaiInfo   = 0;
 bool statisSudahDikirim         = false;
 
-uint8_t kecerahanRedup           = CONTRAST_NORMAL;
+uint8_t kecerahan           = CONTRAST_NORMAL;
 bool sudahAnimasiTidur           = false;
 
 int rawMoisture = 0;
@@ -118,7 +119,7 @@ EkspresiState evalState(int persen, EkspresiState stateSekarang) {
 }
 
 void bangunkanLayar() {
-  kecerahanRedup = CONTRAST_NORMAL;
+  kecerahan = CONTRAST_NORMAL;
   u8g2.setContrast(CONTRAST_NORMAL);
   
   if (ekspresiSaatIni == STATE_TIDUR) {
@@ -151,7 +152,7 @@ void masukModeRedup() {
   ekspresiSebelumnya = ekspresiSaatIni;
   
   frameSaatIni = 0;
-  kecerahanRedup = CONTRAST_NORMAL;
+  kecerahan = CONTRAST_NORMAL;
   sudahAnimasiTidur = false;
   waktuFrameTerakhir = millis();
   modeLayar = MODE_REDUP;
@@ -364,177 +365,13 @@ void handleKontrol() {
 }
 
 void handleRoot() {
-  String html = R"rawliteral(
-<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SmartPlant ESP32-C3</title>
-  <style>
-    body { font-family: system-ui, sans-serif; background: #121212; color: #f5f5f5; margin: 0; padding: 14px; text-align: center; }
-    .card { background: #1e1e1e; max-width: 400px; margin: auto; padding: 18px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
-    h2 { margin: 0 0 4px 0; font-size: 18px; color: #a5d6a7; }
-    .sub-plant { font-size: 13px; color: #81c784; margin-bottom: 6px; font-weight: 600; }
-    .gauge { font-size: 48px; font-weight: bold; color: #4caf50; margin: 4px 0; }
-    .status { display: inline-block; padding: 4px 14px; border-radius: 20px; background: #2c2c2c; font-size: 13px; font-weight: 600; margin-bottom: 12px; }
-    .box { background: #161616; border: 1px solid #2e2e2e; border-radius: 12px; padding: 12px; margin-bottom: 12px; text-align: left; }
-    .box-title { font-size: 12px; color: #999; margin-bottom: 8px; display: flex; justify-content: space-between; font-weight: 600; }
-    canvas { width: 100%; height: 115px; display: block; }
-    select, input[type=range] { width: 100%; margin: 6px 0; }
-    select { padding: 10px; border-radius: 8px; background: #252525; color: #fff; border: 1px solid #3a3a3a; font-size: 14px; }
-    .slider-row { display: flex; justify-content: space-between; font-size: 12px; color: #ccc; margin-top: 6px; }
-    .meta { font-size: 12px; color: #aaa; margin-bottom: 12px; line-height: 1.5; }
-    button { width: 100%; padding: 11px; margin: 4px 0; border: none; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; background: #2196f3; color: #fff; }
-    button:active { opacity: 0.8; }
-    .row { display: flex; gap: 8px; }
-    .btn-save { background: #43a047; margin-top: 8px; }
-    .btn-warn { background: #ef6c00; font-size: 13px; }
-  </style>
-</head>
-<body>
-  <div class="card">
-    <h2>Sproutly Dashboard</h2>
-    <div class="sub-plant" id="lblTanaman">Tanaman Umum (28% - 77%)</div>
-    <div class="gauge" id="persen">--%</div>
-    <div class="status" id="status">Memuat...</div>
-
-    <div class="box">
-      <div class="box-title">
-        <span>Riwayat Kelembaban</span>
-        <span id="range">Zona Ideal</span>
-      </div>
-      <canvas id="grafik" width="340" height="115"></canvas>
-    </div>
-
-    <div class="box">
-      <div class="box-title"><span>Profil Jenis Tanaman & Target</span></div>
-      <select id="pilihTanaman" onchange="pilihPreset()">
-        <option value="Tanaman Umum|28|77">Tanaman Hias Umum (28% - 77%)</option>
-        <option value="Kaktus/Sukulen|12|45">Kaktus & Sukulen (12% - 45%)</option>
-        <option value="Monstera/Calathea|40|82">Monstera & Calathea (40% - 82%)</option>
-        <option value="Sayuran/Herbal|50|88">Sayuran & Herbal (50% - 88%)</option>
-        <option value="Kustom|28|77">Kustom (Atur Manual)</option>
-      </select>
-      <div class="slider-row">
-        <span>Batas Kering : <strong id="valMin">28%</strong></span>
-      </div>
-      <input type="range" id="slMin" min="5" max="80" value="28" oninput="geserSlider()">
-      <div class="slider-row">
-        <span>Batas Basah : <strong id="valMax">77%</strong></span>
-      </div>
-      <input type="range" id="slMax" min="15" max="95" value="77" oninput="geserSlider()">
-      <button class="btn-save" onclick="simpanTanaman()">Terapkan & Simpan Profil</button>
-    </div>
-
-    <div class="meta">
-      EMA / Raw ADC: <strong id="adc">-</strong><br>
-      Kalibrasi Sensor (0% - 100%): <strong id="kal">-</strong>
-    </div>
-    <button onclick="aksi('bangun')">Ganti Mode Layar</button>
-  </div>
-
-  <script>
-    const riwayat = [], maxTitik = 600;
-    let batasMin = 28, batasMax = 77, inisialisasiSelesai = false;
-    const canvas = document.getElementById('grafik'), ctx = canvas.getContext('2d');
-
-    function pilihPreset() {
-      const val = document.getElementById('pilihTanaman').value.split('|');
-      if (val[0] !== 'Kustom') {
-        document.getElementById('slMin').value = val[1];
-        document.getElementById('slMax').value = val[2];
-        document.getElementById('valMin').innerText = val[1] + '%';
-        document.getElementById('valMax').innerText = val[2] + '%';
-      }
-    }
-
-    function geserSlider() {
-      let mn = parseInt(document.getElementById('slMin').value);
-      let mx = parseInt(document.getElementById('slMax').value);
-      if (mx <= mn + 5) { mx = mn + 5; document.getElementById('slMax').value = mx; }
-      document.getElementById('valMin').innerText = mn + '%';
-      document.getElementById('valMax').innerText = mx + '%';
-      document.getElementById('pilihTanaman').value = 'Kustom|28|77';
-    }
-
-    function simpanTanaman() {
-      const sel = document.getElementById('pilihTanaman');
-      const nama = sel.options[sel.selectedIndex].value.split('|')[0];
-      const mn = document.getElementById('slMin').value;
-      const mx = document.getElementById('slMax').value;
-      fetch('/kontrol?aksi=set_tanaman&nama=' + encodeURIComponent(nama) + '&min=' + mn + '&max=' + mx)
-        .then(() => muat());
-    }
-
-    function gambarGrafik() {
-      const w = canvas.width, h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
-
-      ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = 1;
-      [0, 0.5, 1].forEach(p => {
-        const y = h - (p * (h - 14)) - 7;
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-      });
-
-      ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = 'rgba(239, 83, 80, 0.55)';
-      const yKering = h - ((batasMin / 100) * (h - 14)) - 7;
-      ctx.beginPath(); ctx.moveTo(0, yKering); ctx.lineTo(w, yKering); ctx.stroke();
-
-      ctx.strokeStyle = 'rgba(66, 165, 245, 0.55)';
-      const yBasah = h - ((batasMax / 100) * (h - 14)) - 7;
-      ctx.beginPath(); ctx.moveTo(0, yBasah); ctx.lineTo(w, yBasah); ctx.stroke();
-      ctx.setLineDash([]);
-
-      if (riwayat.length < 2) return;
-      const stepX = w / (maxTitik - 1), startX = w - ((riwayat.length - 1) * stepX);
-      ctx.beginPath();
-      riwayat.forEach((val, i) => {
-        const x = startX + (i * stepX), y = h - ((val / 100) * (h - 14)) - 7;
-        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-      });
-      ctx.strokeStyle = '#4caf50'; ctx.lineWidth = 2.5; ctx.stroke();
-      ctx.lineTo(w, h - 7); ctx.lineTo(startX, h - 7); ctx.closePath();
-      ctx.fillStyle = 'rgba(76, 175, 80, 0.15)'; ctx.fill();
-    }
-
-    function muat() {
-      fetch('/data').then(r => r.json()).then(d => {
-        batasMin = d.minBatas; batasMax = d.maxBatas;
-        document.getElementById('lblTanaman').innerText = d.tanaman + ' (' + d.minBatas + '% - ' + d.maxBatas + '%)';
-        document.getElementById('persen').innerText = d.persen + '%';
-        document.getElementById('status').innerText = d.status;
-        document.getElementById('adc').innerText = d.ema + ' / ' + d.raw;
-        document.getElementById('kal').innerText = d.kering + ' - ' + d.basah;
-
-        if (!inisialisasiSelesai) {
-          inisialisasiSelesai = true;
-          document.getElementById('slMin').value = d.minBatas;
-          document.getElementById('slMax').value = d.maxBatas;
-          document.getElementById('valMin').innerText = d.minBatas + '%';
-          document.getElementById('valMax').innerText = d.maxBatas + '%';
-          const sel = document.getElementById('pilihTanaman');
-          let cocok = false;
-          for (let i = 0; i < sel.options.length; i++) {
-            if (sel.options[i].value.startsWith(d.tanaman + '|')) { sel.selectedIndex = i; cocok = true; break; }
-          }
-          if (!cocok) sel.value = 'Kustom|28|77';
-        }
-
-        riwayat.push(d.persen);
-        if (riwayat.length > maxTitik) riwayat.shift();
-        gambarGrafik();
-      }).catch(() => {});
-    }
-
-    function aksi(cmd) { fetch('/kontrol?aksi=' + cmd).then(() => muat()); }
-    setInterval(muat, 1000); muat();
-  </script>
-</body>
-</html>
-)rawliteral";
-  server.send(200, "text/html", html);
+  File file = LittleFS.open("/index.html", "r");
+  if (!file) {
+    server.send(404, "text/plain", "File index.html tidak ditemukan");
+    return;
+  }
+  server.streamFile(file, "text/html", 200);
+  file.close();
 }
 
 
@@ -684,9 +521,9 @@ void loop(void) {
       waktuFrameTerakhir = sekarang;
       drawGIFFrame(gifAktif, frameSaatIni);
       
-      if (kecerahanRedup > CONTRAST_REDUP) {
-        kecerahanRedup = (kecerahanRedup > 5) ? (kecerahanRedup - 5) : CONTRAST_REDUP;
-        u8g2.setContrast(kecerahanRedup);
+      if (kecerahan > CONTRAST_REDUP) {
+        kecerahan = (kecerahan > 5) ? (kecerahan - 5) : CONTRAST_REDUP;
+        u8g2.setContrast(kecerahan);
       }
 
       frameSaatIni++;
