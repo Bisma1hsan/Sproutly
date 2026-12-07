@@ -60,7 +60,7 @@ Sistem pemantau kelembaban tanah interaktif berbasis **ESP32-C3** yang menampilk
 Pastikan seluruh file aset animasi diletakkan di dalam satu folder yang sama dengan file sketsa utama:
 
 ```text
-SmartPlant-ESP32C3/
+Sproutly-ESP32C3/
 ├── MAIN.ino        # Kode utama
 ├── happy.h         # Array hex animasi kondisi ideal
 ├── cry.h           # Array hex animasi kondisi kering
