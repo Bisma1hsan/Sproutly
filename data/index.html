@@ -104,7 +104,7 @@
       const w = canvas.width, h = canvas.height;
       ctx.clearRect(0, 0, w, h);
 
-      ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = 1;
+      ctx.strokeStyle = '#ded2b1'; ctx.lineWidth = 1;
       [0, 0.5, 1].forEach(p => {
         const y = h - (p * (h - 14)) - 7;
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
@@ -127,7 +127,7 @@
         const x = startX + (i * stepX), y = h - ((val / 100) * (h - 14)) - 7;
         i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
       });
-      ctx.strokeStyle = '#4caf50'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.strokeStyle = '#1a4f1c'; ctx.lineWidth = 2.5; ctx.stroke();
       ctx.lineTo(w, h - 7); ctx.lineTo(startX, h - 7); ctx.closePath();
       ctx.fillStyle = 'rgba(76, 175, 80, 0.15)'; ctx.fill();
     }
@@ -144,9 +144,9 @@
         document.getElementById('kal').innerText = d.kering + ' - ' + d.basah;
 
 
-        if(d.status == 'Segar (Happy)') { document.getElementById('status').setProperty('background', '#42ff84') }
-        else if (d.status == 'Kering (Haus!)') { document.getElementById('status').setProperty('background', '#de2c14') }
-        else { document.getElementById('status').setProperty('background', '#14deb2') }
+        if(d.status == 'Segar (Happy)') { document.getElementById('status').style.background = '#42ff84'; }
+        else if (d.status == 'Kering (Haus!)') { document.getElementById('status').style.background = '#de2c14'; } 
+        else { document.getElementById('status').style.background = '#14deb2';}
         
         
         if (!inisialisasiSelesai) {
