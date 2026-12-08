@@ -61,11 +61,14 @@ Pastikan seluruh file aset animasi diletakkan di dalam satu folder yang sama den
 
 ```text
 Sproutly-ESP32C3/
+├── data/
+├   └── index.html  # Web
 ├── MAIN.ino        # Kode utama
 ├── happy.h         # Array hex animasi kondisi ideal
 ├── cry.h           # Array hex animasi kondisi kering
 ├── angry.h         # Array hex animasi kondisi terlalu basah
 └── sleepy.h        # Array hex bitmap animasi mode tidur/redup
+
 ```
 
 ## Animasi
