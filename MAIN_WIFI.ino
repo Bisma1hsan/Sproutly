@@ -378,6 +378,11 @@ void handleRoot() {
 void setup(void) {
   Serial.begin(115200);
 
+  // INISIALISASI LITTLEFS
+  if (!LittleFS.begin(true)) {
+    Serial.println("LittleFS gagal");
+  }
+
   // INISIALISASI ACCESS POINT
   WiFi.mode(WIFI_AP);
   WiFi.softAP(AP_SSID, AP_PASS);
